@@ -459,20 +459,6 @@ fun SettingsScreen(
             )
         )
         
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        // About - Separate
-        Material3SettingsGroup(
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.info),
-                    title = { Text(stringResource(R.string.about)) },
-                    onClick = { navController.navigate("settings/about") }
-                )
-            )
-        )
-        
-        
         Spacer(modifier = Modifier.height(16.dp))
     }
 
