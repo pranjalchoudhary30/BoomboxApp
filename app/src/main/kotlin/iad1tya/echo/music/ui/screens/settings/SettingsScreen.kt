@@ -317,6 +317,19 @@ fun SettingsScreen(
         
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Extensions - Separate
+        Material3SettingsGroup(
+            items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.integration),
+                    title = { Text("Extensions") },
+                    onClick = { navController.navigate("settings/extensions") }
+                )
+            )
+        )
+        
+        Spacer(modifier = Modifier.height(8.dp))
+
         // Content - Separate
         Material3SettingsGroup(
             items = listOf(

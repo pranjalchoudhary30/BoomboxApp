@@ -26,6 +26,10 @@ import iad1tya.echo.music.models.toMediaMetadata
 import iad1tya.echo.music.ui.component.IconButton
 import iad1tya.echo.music.ui.utils.backToMain
 import iad1tya.echo.music.utils.SpotifyImportHelper
+import iad1tya.echo.music.constants.SpotifyCookieKey
+import iad1tya.echo.music.constants.SpotifyAccessTokenKey
+import iad1tya.echo.music.constants.SpotifyRefreshTokenKey
+import iad1tya.echo.music.utils.rememberPreference
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -35,13 +39,17 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SpotifyImportScreen(
     navController: NavController,
+    initialUrl: String? = null
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current
     val scope = rememberCoroutineScope()
+    val spotifyCookie by rememberPreference(SpotifyCookieKey, "")
+    var spotifyAccessToken by rememberPreference(SpotifyAccessTokenKey, "")
+    var spotifyRefreshToken by rememberPreference(SpotifyRefreshTokenKey, "")
 
-    var spotifyUrl by remember { mutableStateOf("") }
+    var spotifyUrl by remember { mutableStateOf(initialUrl ?: "") }
     var isLoading by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("") }
     var importedSongs by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
@@ -105,7 +113,18 @@ fun SpotifyImportScreen(
                         isLoading = true
                         statusText = "Fetching playlist..."
                         try {
-                            val (name, songs) = SpotifyImportHelper.getPlaylistSongs(spotifyUrl)
+                            val (name, songs) = SpotifyImportHelper.getPlaylistSongs(
+                                url = spotifyUrl,
+                                spDcCookie = spotifyCookie,
+                                directAccessToken = spotifyAccessToken.ifBlank { null },
+                                refreshToken = spotifyRefreshToken.ifBlank { null },
+                                onAccessTokenRefreshed = { newToken ->
+                                    spotifyAccessToken = newToken
+                                },
+                                onProgress = { current, total ->
+                                    statusText = "Fetching $current / $total tracks..."
+                                }
+                            )
                             playlistName = name
                             importedSongs = songs
                             totalTracks = songs.size

@@ -4,6 +4,7 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.media3.common.PlaybackException
 import iad1tya.echo.music.constants.AudioQuality
+import iad1tya.echo.music.constants.AudioStreamFormat
 import com.echo.innertube.NewPipeUtils
 import com.echo.innertube.YouTube
 import com.echo.innertube.models.YouTubeClient
@@ -83,6 +84,7 @@ object YTPlayerUtils {
         videoId: String,
         playlistId: String? = null,
         audioQuality: AudioQuality,
+        audioStreamFormat: AudioStreamFormat = AudioStreamFormat.AUTO,
         connectivityManager: ConnectivityManager,
     ): Result<PlaybackData> = runCatching {
         Timber.tag(logTag).d("Fetching player response for videoId: $videoId, playlistId: $playlistId")
@@ -242,6 +244,7 @@ object YTPlayerUtils {
                     responseToUse!!,
                     audioQuality,
                     connectivityManager,
+                    audioStreamFormat,
                 )
 
                 if (format == null) {
@@ -374,18 +377,32 @@ object YTPlayerUtils {
         playerResponse: PlayerResponse,
         audioQuality: AudioQuality,
         connectivityManager: ConnectivityManager,
+        audioStreamFormat: AudioStreamFormat = AudioStreamFormat.AUTO,
     ): PlayerResponse.StreamingData.Format? {
-        Timber.tag(logTag).d("Finding format with audioQuality: $audioQuality, network metered: ${connectivityManager.isActiveNetworkMetered}")
+        Timber.tag(logTag).d("Finding format with audioQuality: $audioQuality, streamFormat: $audioStreamFormat, network metered: ${connectivityManager.isActiveNetworkMetered}")
 
-        val format = playerResponse.streamingData?.adaptiveFormats
-            ?.filter { it.isAudio && it.isOriginal }
-            ?.maxByOrNull {
-                it.bitrate * when (audioQuality) {
-                    AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
-                    AudioQuality.HIGH -> 1
-                    AudioQuality.LOW -> -1
-                } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0) // prefer opus stream
-            }
+        val allAudioFormats = playerResponse.streamingData?.adaptiveFormats
+            ?.filter { it.isAudio && it.isOriginal } ?: emptyList()
+
+        // Apply mime-type filter for explicit format choices
+        val candidates = when (audioStreamFormat) {
+            AudioStreamFormat.WEBM_OPUS -> allAudioFormats.filter { it.mimeType.startsWith("audio/webm") }
+                .takeIf { it.isNotEmpty() } ?: allAudioFormats   // fall back if no webm available
+            AudioStreamFormat.M4A -> allAudioFormats.filter { it.mimeType.startsWith("audio/mp4") }
+                .takeIf { it.isNotEmpty() } ?: allAudioFormats
+            AudioStreamFormat.AAC -> allAudioFormats.filter {
+                it.mimeType.startsWith("audio/mp4") || it.mimeType.contains("aac", ignoreCase = true)
+            }.takeIf { it.isNotEmpty() } ?: allAudioFormats
+            AudioStreamFormat.AUTO -> allAudioFormats
+        }
+
+        val format = candidates.maxByOrNull {
+            it.bitrate * when (audioQuality) {
+                AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
+                AudioQuality.HIGH -> 1
+                AudioQuality.LOW -> -1
+            } + (if (audioStreamFormat == AudioStreamFormat.AUTO && it.mimeType.startsWith("audio/webm")) 10240 else 0) // prefer opus only in auto mode
+        }
 
         if (format != null) {
             Timber.tag(logTag).d("Selected format: ${format.mimeType}, bitrate: ${format.bitrate}")

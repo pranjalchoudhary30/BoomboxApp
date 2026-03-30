@@ -40,14 +40,8 @@ sealed class Screens(
         route = "settings"
     )
 
-    object Find : Screens(
-        titleId = R.string.find_song,
-        iconIdInactive = R.drawable.graphic_eq,
-        iconIdActive = R.drawable.graphic_eq,
-        route = "find"
-    )
 
     companion object {
-        val MainScreens = listOf(Home, Search, Find, Library)
+        val MainScreens = listOf(Home, Search, Library)
     }
 }

@@ -79,6 +79,8 @@ import iad1tya.echo.music.R
 import iad1tya.echo.music.constants.AudioNormalizationKey
 import iad1tya.echo.music.constants.AudioOffload
 import iad1tya.echo.music.constants.AudioQualityKey
+import iad1tya.echo.music.constants.AudioStreamFormatKey
+import iad1tya.echo.music.constants.AudioStreamFormat
 import iad1tya.echo.music.constants.AutoDownloadOnLikeKey
 import iad1tya.echo.music.constants.AutoLoadMoreKey
 import iad1tya.echo.music.constants.AutoSkipNextOnErrorKey
@@ -244,6 +246,12 @@ class MusicService :
         this,
         AudioQualityKey,
         iad1tya.echo.music.constants.AudioQuality.AUTO
+    )
+
+    private val audioStreamFormat by enumPreference(
+        this,
+        AudioStreamFormatKey,
+        AudioStreamFormat.AUTO
     )
 
     private var currentQueue: Queue = EmptyQueue
@@ -2091,6 +2099,7 @@ class MusicService :
                     mediaId,
                     playlistId = if (isUploadedSong) "MLPT" else null,
                     audioQuality = audioQuality,
+                    audioStreamFormat = audioStreamFormat,
                     connectivityManager = connectivityManager,
                 )
             }.getOrElse { throwable ->

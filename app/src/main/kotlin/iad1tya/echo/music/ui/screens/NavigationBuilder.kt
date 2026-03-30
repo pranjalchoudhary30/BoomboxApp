@@ -77,6 +77,7 @@ import iad1tya.echo.music.ui.screens.settings.UpdaterScreen
 import iad1tya.echo.music.ui.screens.settings.AiSettings
 import iad1tya.echo.music.ui.screens.settings.DiscordLoginScreen
 import iad1tya.echo.music.ui.screens.settings.DiscordSettings
+import iad1tya.echo.music.ui.screens.settings.SpotifyLoginScreen
 import iad1tya.echo.music.ui.screens.settings.LastFMSettings
 import iad1tya.echo.music.ui.utils.ShowMediaInfo
 import iad1tya.echo.music.ui.player.VideoPlayerScreen
@@ -97,9 +98,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable(Screens.Search.route) {
         SearchScreen(navController, onSearchBarClick = { /* Search bar opens automatically via active state */ })
     }
-    composable(Screens.Find.route) {
-        FindSongScreen(navController, onOpenPlayer = onOpenPlayer)
-    }
     composable(
         Screens.Library.route,
     ) {
@@ -114,8 +112,24 @@ fun NavGraphBuilder.navigationBuilder(
     composable("stats") {
         StatsScreen(navController)
     }
-    composable("spotify_import") {
-        SpotifyImportScreen(navController)
+    composable("spotify_my_playlists") {
+        SpotifyMyPlaylistsScreen(navController)
+    }
+    composable("ytm_my_playlists") {
+        YouTubeMyPlaylistsScreen(navController)
+    }
+    composable(
+        route = "spotify_import?url={url}",
+        arguments = listOf(
+            navArgument("url") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        val url = backStackEntry.arguments?.getString("url")
+        SpotifyImportScreen(navController, url)
     }
     composable("mood_and_genres") {
         MoodAndGenresScreen(navController, scrollBehavior)
@@ -355,6 +369,9 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/about") {
         AboutScreen(navController, scrollBehavior)
     }
+    composable("settings/extensions") {
+        iad1tya.echo.music.ui.screens.settings.ExtensionsSettings(navController, scrollBehavior)
+    }
     composable("settings/supporter") {
         SupporterScreen(navController, scrollBehavior)
     }
@@ -366,6 +383,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/discord/login") {
         DiscordLoginScreen(navController)
+    }
+    composable("settings/spotify/login") {
+        SpotifyLoginScreen(navController)
     }
     composable("settings/lastfm") {
         LastFMSettings(navController, scrollBehavior)

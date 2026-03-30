@@ -53,6 +53,9 @@ import iad1tya.echo.music.R
 import iad1tya.echo.music.constants.AudioNormalizationKey
 import iad1tya.echo.music.constants.AudioQuality
 import iad1tya.echo.music.constants.AudioQualityKey
+import iad1tya.echo.music.constants.AudioStreamFormat
+import iad1tya.echo.music.constants.AudioStreamFormatKey
+import iad1tya.echo.music.constants.ShowLyricsInPlayerKey
 import iad1tya.echo.music.constants.AudioOffload
 import iad1tya.echo.music.constants.AutoDownloadOnLikeKey
 import iad1tya.echo.music.constants.AutoLoadMoreKey
@@ -205,6 +208,18 @@ fun PlayerSettings(
         defaultValue = false
     )
 
+    // Audio stream format — like BlackHole's extension picker
+    val (audioStreamFormat, onAudioStreamFormatChange) = rememberEnumPreference(
+        AudioStreamFormatKey,
+        defaultValue = AudioStreamFormat.AUTO
+    )
+
+    // Show synced lyrics in the player
+    val (showLyricsInPlayer, onShowLyricsInPlayerChange) = rememberPreference(
+        ShowLyricsInPlayerKey,
+        defaultValue = false
+    )
+
     Column(
         Modifier
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
@@ -232,6 +247,21 @@ fun PlayerSettings(
                     AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
                     AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
                     AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
+                }
+            }
+        )
+
+        EnumListPreference(
+            title = { Text("Audio stream format") },
+            icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+            selectedValue = audioStreamFormat,
+            onValueSelected = onAudioStreamFormatChange,
+            valueText = {
+                when (it) {
+                    AudioStreamFormat.AUTO     -> "Auto (prefer Opus/WebM)"
+                    AudioStreamFormat.WEBM_OPUS -> "WebM Opus — best quality/size"
+                    AudioStreamFormat.M4A      -> "M4A — best Bluetooth/car compat"
+                    AudioStreamFormat.AAC      -> "AAC — widest device support"
                 }
             }
         )
@@ -400,6 +430,14 @@ fun PlayerSettings(
             icon = { Icon(painterResource(R.drawable.lyrics), null) },
             checked = tapAlbumArtForLyrics,
             onCheckedChange = onTapAlbumArtForLyricsChange
+        )
+
+        SwitchPreference(
+            title = { Text("Show lyrics in player") },
+            description = "Display synced lyrics overlay whenever a song plays",
+            icon = { Icon(painterResource(R.drawable.lyrics), null) },
+            checked = showLyricsInPlayer,
+            onCheckedChange = onShowLyricsInPlayerChange
         )
 
         SwitchPreference(

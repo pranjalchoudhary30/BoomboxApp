@@ -3,7 +3,7 @@
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "InnerTune" is replaced with "Echo" -->
+<!-- "InnerTune" is replaced with "Boombox" -->
 <!-- Translators: Do not modify this file for translations, use InnerTune's Weblate instead. -->
 
 <resources>
@@ -356,12 +356,12 @@
     <string name="restore_failed">Failed to restore backup</string>
 
     <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">Echo uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\Echo will only extract your token, and everything else is stored locally.</string>
+    <string name="discord_information">Boombox uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\Boombox will only extract your token, and everything else is stored locally.</string>
     <string name="dismiss">Dismiss</string>
     <string name="options">Options</string>
     <string name="preview">Preview</string>
     <string name="enable_discord_rpc">Enable Rich Presence</string>
-    <string name="discord_information_warning">Echo uses the KizzyRPC library to set your Discord status. This involves the Discord Gateway connection, which may violate Discord\'s TOS. Use at your own risk. Only your token is extracted; everything else is stored locally.</string>
+    <string name="discord_information_warning">Boombox uses the KizzyRPC library to set your Discord status. This involves the Discord Gateway connection, which may violate Discord\'s TOS. Use at your own risk. Only your token is extracted; everything else is stored locally.</string>
     <string name="discord_connect_description">Connect your Discord account to show what you\'re listening to</string>
     <string name="login_successful">Login successful</string>
     <string name="discord_advanced_mode">Advanced Mode</string>
@@ -383,10 +383,10 @@
     <string name="discord_button_2">Button 2</string>
     <string name="discord_button_text_variables">Variables: {song_name}, {artist_name}, {album_name}</string>
     <string name="discord_rpc_preview">Preview</string>
-    <string name="listening_to_metrolist">Listening to Echo</string>
-    <string name="discord_playing_metrolist">Playing Echo</string>
-    <string name="discord_watching_metrolist">Watching Echo</string>
-    <string name="discord_competing_metrolist">Competing in Echo</string>
+    <string name="listening_to_metrolist">Listening to Boombox</string>
+    <string name="discord_playing_metrolist">Playing Boombox</string>
+    <string name="discord_watching_metrolist">Watching Boombox</string>
+    <string name="discord_competing_metrolist">Competing in Boombox</string>
     
     <string name="about">About</string>
     <string name="app_version">App version</string>

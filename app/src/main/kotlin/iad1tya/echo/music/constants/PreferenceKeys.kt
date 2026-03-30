@@ -81,6 +81,23 @@ enum class AudioQuality {
     HIGH,
     LOW,
 }
+// Audio stream format — lets users pick preferred container/codec (like BlackHole's extension)
+val AudioStreamFormatKey = stringPreferencesKey("audioStreamFormat")
+
+enum class AudioStreamFormat {
+    /** Let quality setting decide — prefers Opus/WebM at high quality */
+    AUTO,
+    /** Opus in WebM container — best compression, highest quality at lower bitrates */
+    WEBM_OPUS,
+    /** AAC in M4A container — highest compatibility with Bluetooth/car systems */
+    M4A,
+    /** Plain AAC — broadest device compatibility */
+    AAC,
+}
+
+// Show synchronized lyrics overlay in the player screen
+val ShowLyricsInPlayerKey = booleanPreferencesKey("showLyricsInPlayer")
+
 val AudioOffload = booleanPreferencesKey("enableOffload")
 
 val PersistentQueueKey = booleanPreferencesKey("persistentQueue")
@@ -651,3 +668,6 @@ val CountryCodeToName =
         "YE" to "Yemen",
         "ZW" to "Zimbabwe",
     )
+val SpotifyCookieKey = stringPreferencesKey("spotifyCookie")
+val SpotifyAccessTokenKey = stringPreferencesKey("spotifyAccessToken")
+val SpotifyRefreshTokenKey = stringPreferencesKey("spotifyRefreshToken")

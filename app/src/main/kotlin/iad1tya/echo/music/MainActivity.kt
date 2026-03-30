@@ -2,6 +2,7 @@ package iad1tya.echo.music
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -279,14 +280,16 @@ class MainActivity : ComponentActivity() {
         }
 
     private var isServiceBound = false
+    private var notificationPermissionRequested = false
 
     override fun onStart() {
         super.onStart()
         // Request notification permission on Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (!notificationPermissionRequested && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1000)
             }
+            notificationPermissionRequested = true
         }
         try {
             startService(Intent(this, MusicService::class.java))
@@ -382,53 +385,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
-            
-            // Request all runtime permissions at app startup
-            val permissionsLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestMultiplePermissions()
-            ) { permissions ->
-
-            }
-            
-            LaunchedEffect(Unit) {
-                val permissionsToRequest = mutableListOf<String>()
-                
-                // Notification permission (Android 13+)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-                
-                // Bluetooth permissions (Android 12+)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                        permissionsToRequest.add(Manifest.permission.BLUETOOTH_CONNECT)
-                    }
-                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
-                        permissionsToRequest.add(Manifest.permission.BLUETOOTH_SCAN)
-                    }
-                }
-                
-                // Location permissions for Cast device discovery (all Android versions)
-                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    permissionsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
-                }
-                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    permissionsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                }
-                
-                // Nearby WiFi devices (Android 13+)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    if (checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
-                        permissionsToRequest.add(Manifest.permission.NEARBY_WIFI_DEVICES)
-                    }
-                }
-                
-                // Request all permissions at once
-                if (permissionsToRequest.isNotEmpty()) {
-                    permissionsLauncher.launch(permissionsToRequest.toTypedArray())
-                }
+            val isLowPerformanceDevice = remember {
+                val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                val memoryClass = activityManager?.memoryClass ?: Int.MAX_VALUE
+                (activityManager?.isLowRamDevice == true) || memoryClass <= 192
             }
 
             // Keep screen on while playing
@@ -553,11 +513,7 @@ class MainActivity : ComponentActivity() {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
-                    val (showFindInNavbar) = rememberPreference(iad1tya.echo.music.constants.ShowFindInNavbarKey, defaultValue = true)
-                    val navigationItems = remember(showFindInNavbar) {
-                        if (showFindInNavbar) Screens.MainScreens
-                        else Screens.MainScreens.filter { it != Screens.Find }
-                    }
+                    val navigationItems = Screens.MainScreens
                     val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                     val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                     val defaultOpenTab = remember {
@@ -693,29 +649,24 @@ class MainActivity : ComponentActivity() {
                         navBackStackEntry?.destination?.route == "ambient_mode"
                     }
 
-                    val isFindScreen = remember(navBackStackEntry) {
-                        navBackStackEntry?.destination?.route == Screens.Find.route
-                    }
-                    
                     val isWrappedScreen = remember(navBackStackEntry) {
                         navBackStackEntry?.destination?.route == "wrapped"
                     }
 
-                    val shouldShowSearchBar = remember(active, navBackStackEntry, isFindScreen) {
+                    val shouldShowSearchBar = remember(active, navBackStackEntry) {
                         active ||
                                 navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
-                                inSearchScreen ||
-                                (active && !isFindScreen) 
+                                inSearchScreen
                     }
 
-                    val shouldShowNavigationBar = remember(navBackStackEntry, active, isAmbientMode, isFindScreen, isWrappedScreen) {
-                        !isAmbientMode && !isFindScreen && !isWrappedScreen
+                    val shouldShowNavigationBar = remember(navBackStackEntry, active, isAmbientMode, isWrappedScreen) {
+                        !isAmbientMode && !isWrappedScreen
                     }
 
                     val isLandscape = remember(configuration) {
                         configuration.screenWidthDp > configuration.screenHeightDp
                     }
-                    val showRail = isLandscape && !inSearchScreen && !isAmbientMode && !isFindScreen
+                    val showRail = isLandscape && !inSearchScreen && !isAmbientMode
 
                     val getNavPadding: () -> Dp = remember(shouldShowNavigationBar, showRail, slimNav) {
                         {
@@ -755,7 +706,7 @@ class MainActivity : ComponentActivity() {
                         if (shouldShowNavigationBar && !showRail) {
                             bottom += NavigationBarHeight
                         }
-                        if (!playerBottomSheetState.isDismissed && !isFindScreen) bottom += MiniPlayerHeight + MiniPlayerBottomSpacing
+                        if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight + MiniPlayerBottomSpacing
                         windowsInsets
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
                             .add(WindowInsets(top = AppBarHeight, bottom = bottom))
@@ -935,14 +886,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Handle back press on Find screen - navigate to home instead of closing app
-                    BackHandler(enabled = isFindScreen) {
-                        navController.navigate(Screens.Home.route) {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
-                        }
-                    }
 
                     CompositionLocalProvider(
                         LocalDatabase provides database,
@@ -974,7 +917,7 @@ class MainActivity : ComponentActivity() {
                                                 .height(100.dp)
                                                 .zIndex(10f)
                                                 .then(
-                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isLowPerformanceDevice) {
                                                         Modifier.graphicsLayer {
                                                             renderEffect = android.graphics.RenderEffect.createBlurEffect(
                                                                 25f,
@@ -1012,7 +955,7 @@ class MainActivity : ComponentActivity() {
                                                 title = {
                                                     Text(
                                                         text = if (navBackStackEntry?.destination?.route == Screens.Home.route) {
-                                                            "Echo"
+                                                            "Boombox"
                                                         } else {
                                                             currentTitleRes?.let { stringResource(it) } ?: ""
                                                         },
@@ -1293,13 +1236,7 @@ class MainActivity : ComponentActivity() {
                             },
                             bottomBar = {
                                 if (!isAmbientMode && !isWrappedScreen) {
-                                    if (isFindScreen) {
-                                        BottomSheetPlayer(
-                                            state = playerBottomSheetState,
-                                            navController = navController,
-                                            pureBlack = pureBlack
-                                        )
-                                    } else if (!showRail) {
+                                    if (!showRail) {
                                         Box {
                                             BottomSheetPlayer(
                                                 state = playerBottomSheetState,
@@ -1567,7 +1504,6 @@ class MainActivity : ComponentActivity() {
                                         startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
                                             NavigationTab.HOME -> Screens.Home
                                             NavigationTab.LIBRARY -> Screens.Library
-                                            NavigationTab.FIND -> Screens.Find
                                             else -> Screens.Home
                                         }.route,
                                         // Enter Transition - smoother with easing
@@ -1582,9 +1518,7 @@ class MainActivity : ComponentActivity() {
                                                     it.route == initialState.destination.route
                                                 }
 
-                                                if (targetState.destination.route == Screens.Find.route) {
-                                                    fadeIn(animationSpec = tween(300))
-                                                } else if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
+                                                if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
                                                     slideInHorizontally(
                                                         initialOffsetX = { it / 4 },
                                                         animationSpec = tween(250, easing = FastOutSlowInEasing)
@@ -1608,9 +1542,7 @@ class MainActivity : ComponentActivity() {
                                                     it.route == targetState.destination.route
                                                 }
 
-                                                if (initialState.destination.route == Screens.Find.route) {
-                                                    fadeOut(animationSpec = tween(300))
-                                                } else if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
+                                                if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
                                                     slideOutHorizontally(
                                                         targetOffsetX = { -it / 4 },
                                                         animationSpec = tween(200, easing = FastOutLinearInEasing)
@@ -1634,9 +1566,7 @@ class MainActivity : ComponentActivity() {
                                                     it.route == initialState.destination.route
                                                 }
 
-                                                if (targetState.destination.route == Screens.Find.route) {
-                                                    fadeIn(animationSpec = tween(300))
-                                                } else if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
+                                                if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
                                                     slideInHorizontally(
                                                         initialOffsetX = { it / 4 },
                                                         animationSpec = tween(250, easing = FastOutSlowInEasing)
@@ -1660,9 +1590,7 @@ class MainActivity : ComponentActivity() {
                                                     it.route == targetState.destination.route
                                                 }
 
-                                                if (initialState.destination.route == Screens.Find.route) {
-                                                    fadeOut(animationSpec = tween(300))
-                                                } else if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
+                                                if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
                                                     slideOutHorizontally(
                                                         targetOffsetX = { -it / 4 },
                                                         animationSpec = tween(200, easing = FastOutLinearInEasing)
@@ -1749,43 +1677,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val lastNoticeVersion by rememberPreference(LastImportantNoticeVersionKey, defaultValue = "")
-                    var showNoticeDialog by remember { mutableStateOf(false) }
-                    var isPreferenceLoaded by remember { mutableStateOf(false) }
-
-                    // Only check after we are sure preferences are loaded (simple heuristic: defaultValue is empty)
-                    // Better approach: use a dedicated "loaded" state if rememberPreference supported it,
-                    // but here we wait for the first composition where lastNoticeVersion matches expectations or we simply delay slightly.
-                    // Actually, rememberPreference is a composable that returns state.
-                    // The issue is likely that on some devices, the write doesn't happen fast enough or the read is stale.
-
-                    LaunchedEffect(lastNoticeVersion) {
-                        if (lastNoticeVersion != BuildConfig.VERSION_NAME && lastNoticeVersion.isNotEmpty()) {
-                            // If we have a stored version that isn't null/empty but doesn't match current, show dialog.
-                            // However, we also want to show it on first install if we want to force it?
-                            // The defaultValue is "", so if it is "" it might be first run.
-                            // Let's assume we want to show it if it doesn't match.
-                             showNoticeDialog = true
-                        } else if (lastNoticeVersion == "") {
-                             // First run or cleared data, maybe don't show or show?
-                             // Assuming we want to show it to everyone on this version.
-                             showNoticeDialog = true
-                        }
-                    }
-
-                    if (showNoticeDialog && lastNoticeVersion != BuildConfig.VERSION_NAME) {
-                        ImportantNoticeDialog(
-                            onDismiss = {
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    dataStore.edit {
-                                        it[LastImportantNoticeVersionKey] = BuildConfig.VERSION_NAME
-                                    }
-                                }
-                                showNoticeDialog = false
-                            }
-                        )
-                    }
-
 
 
                     LaunchedEffect(shouldShowSearchBar, openSearchImmediately) {
@@ -1802,7 +1693,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDeepLinkIntent(intent: Intent, navController: NavHostController) {
         if (intent.action == ACTION_FIND) {
-            navController.navigate(Screens.Find.route)
+            // Find screen removed - navigate to home instead
+            navController.navigate(Screens.Home.route)
             return
         }
         // Handle both VIEW and SEND actions
