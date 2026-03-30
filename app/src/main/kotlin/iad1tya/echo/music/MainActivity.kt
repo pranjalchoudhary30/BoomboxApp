@@ -409,7 +409,7 @@ class MainActivity : ComponentActivity() {
                 if (checkForUpdates) {
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            val url = java.net.URL("https://api.github.com/repos/iad1tya/Echo-Music/releases/latest")
+                            val url = java.net.URL("https://api.github.com/repos/pranjalchoudhary30/BoomboxApp/releases/latest")
                             val connection = url.openConnection() as java.net.HttpURLConnection
                             connection.requestMethod = "GET"
                             connection.setRequestProperty("Accept", "application/json")
@@ -1842,3 +1842,4 @@ val LocalPlayerAwareWindowInsets =
     compositionLocalOf<WindowInsets> { error("No WindowInsets provided") }
 val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No DownloadUtil provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
+

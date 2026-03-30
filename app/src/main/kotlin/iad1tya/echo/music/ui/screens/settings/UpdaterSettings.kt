@@ -87,7 +87,7 @@ fun UpdaterScreen(
         isChecking = true
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://api.github.com/repos/iad1tya/Echo-Music/releases/latest")
+                val url = java.net.URL("https://api.github.com/repos/pranjalchoudhary30/BoomboxApp/releases/latest")
                 val connection = url.openConnection() as java.net.HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "application/json")
@@ -308,3 +308,4 @@ private fun showUpdateNotification(context: Context, version: String) {
     
     notificationManager.notify(1001, notification)
 }
+
